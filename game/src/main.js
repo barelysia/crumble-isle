@@ -11,7 +11,7 @@ import { createRenderer } from './render.js';
 import { createHud } from './hud.js';
 import { stageShot } from './shots.js';
 
-const MAX_FRAME = 0.25;
+const MAX_FRAME = 0.2; // cap frame spikes so a stalled tab cannot tunnel through a wall
 const params = new URLSearchParams(window.location.search);
 const shot = params.get('shot');
 const seedParam = Number.parseInt(params.get('seed') ?? '', 10);
