@@ -1,8 +1,9 @@
-// Boot and the one loop: input is read every frame, the game advances in fixed 1/60 s steps and the
-// renderer paints what is there. Title, play and paused screens. Pointer lock gives mouse look.
+// Boot and the one loop: input is read every frame, clicks are applied immediately, the game
+// advances in fixed 1/60 s steps and the renderer paints what is there. Title, play and paused
+// screens. Pointer lock gives mouse look.
 //
-// ?seed=N fixes the world. ?shot=start|play|end (with &seed=N) stages that scene instead of running
-// the loop, paints it twice and sets window.__shotReady for a screenshot.
+// ?seed=N fixes the world. ?shot=start|play|end|bench|escape (with &seed=N) stages that scene
+// instead of running the loop, paints it twice and sets window.__shotReady for a screenshot.
 import { STEP } from './config.js';
 import { createRandom } from './random.js';
 import { createGame, MODE_PAUSED, MODE_PLAY, MODE_TITLE } from './game.js';
@@ -22,6 +23,10 @@ const game = createGame(createRandom(seed));
 const renderer = createRenderer(canvas);
 const hud = createHud();
 const input = createInput(canvas);
+
+// A live handle for the screenshot runner and the acceptance play-test: no gameplay code reads
+// it, and it only exposes objects the page already owns.
+window.__crumble = { game, renderer, hud, input, seed };
 
 input.setLockHandler((locked) => {
   if (locked) {
@@ -51,13 +56,22 @@ hud.showTitle();
 
 function runShot(name) {
   stageShot(name, game);
-  const mouse = { x: 0, y: 0 };
+  const title = game.run.mode === MODE_TITLE;
+  if (title) hud.showTitle();
+  else {
+    hud.hideTitle();
+    hud.hidePause();
+    hud.update(game);
+  }
   let painted = 0;
   function paint() {
     renderer.draw(game, STEP, performance.now() / 1000, game.run.mode === MODE_TITLE);
     painted += 1;
     if (painted < 2) requestAnimationFrame(paint);
-    else window.__shotReady = true;
+    else {
+      window.__shotReady = true;
+      window.__shotMode = game.run.mode;
+    }
   }
   requestAnimationFrame(paint);
 }
@@ -68,13 +82,22 @@ function runGame() {
 
   function frame(now) {
     requestAnimationFrame(frame);
-    accumulator += Math.min((now - last) / 1000, MAX_FRAME);
+    const frameSeconds = Math.min((now - last) / 1000, MAX_FRAME);
+    accumulator += frameSeconds;
     last = now;
 
     const look = input.takeLook();
     if (input.locked && game.run.mode === MODE_PLAY) game.player.look(look.x, look.y);
 
-    const frameControls = input.poll(true);
+    const actions = input.takeActions();
+    if (game.run.mode === MODE_PLAY) {
+      let clicked = false;
+      for (const action of actions) {
+        if (action.type === 'select') game.act('select', action.slot);
+        else if (game.act(action.type)) clicked = true;
+      }
+      if (clicked) renderer.markDirty();
+    }
 
     if (game.run.mode === MODE_TITLE) hud.showTitle();
     else hud.hideTitle();
@@ -82,24 +105,21 @@ function runGame() {
     else hud.hidePause();
 
     if (game.run.mode === MODE_PLAY) {
-      let first = true;
+      // The same held keys feed every fixed substep; one-shot clicks were already applied above.
+      const controls = input.poll();
       while (accumulator >= STEP) {
-        const c = first ? frameControls : input.poll(false);
-        const before = game.run.mode;
-        const res = game.step(STEP, c);
+        const res = game.step(STEP, controls);
         if (res.changed) renderer.markDirty();
-        if (before === MODE_PLAY && game.run.mode !== MODE_PLAY && game.run.mode !== MODE_PAUSED) {
-          // no win condition in milestone 1; falls respawn inside step
-        }
         accumulator -= STEP;
-        first = false;
       }
+      // Keep the outline and ghost glued to the crosshair even on frames with no simulation step.
+      game.refreshAim();
     } else {
       accumulator = 0;
     }
 
     hud.update(game);
-    renderer.draw(game, STEP, now / 1000, game.run.mode === MODE_TITLE);
+    renderer.draw(game, frameSeconds, now / 1000, game.run.mode === MODE_TITLE);
   }
 
   document.addEventListener('visibilitychange', () => {

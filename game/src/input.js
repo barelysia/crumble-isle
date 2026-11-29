@@ -1,34 +1,36 @@
 // Keyboard and mouse for a first-person game: pointer lock for the look, WASD plus Space for the
-// body, left click to mine and right click to build. The browser's context menu is swallowed so
-// right-click can never interrupt a build. Look deltas and one-shot clicks are queued and taken
-// by the frame loop exactly once.
-
+// body, left click to mine and right click to build. Clicks go into a small queue the frame loop
+// drains the moment it runs, so a click is never swallowed by a frame that happens to contain no
+// fixed simulation step; each press is one action. The browser's context menu is swallowed so
+// right-click can never interrupt a build. Look deltas are gathered the same way.
 export function createInput(canvas) {
   const held = new Set();
+  const actions = [];
   const look = { x: 0, y: 0 };
   let locked = false;
-  let dig = false;
-  let place = false;
-  let slot = -1;
   let onLock = () => {};
 
   window.addEventListener('keydown', (event) => {
     if (event.code === 'Space' || event.code.startsWith('Arrow')) event.preventDefault();
-    if (/^Digit[1-6]$/.test(event.code)) slot = Number(event.code.slice(5)) - 1;
+    if (/^Digit[1-6]$/.test(event.code) && !event.repeat) {
+      actions.push({ type: 'select', slot: Number(event.code.slice(5)) - 1 });
+    }
     held.add(event.code);
   });
   window.addEventListener('keyup', (event) => held.delete(event.code));
-  window.addEventListener('blur', () => held.clear());
+  window.addEventListener('blur', () => {
+    held.clear();
+    actions.length = 0;
+  });
 
   window.addEventListener('contextmenu', (event) => event.preventDefault());
 
   document.addEventListener('pointerlockchange', () => {
     locked = document.pointerLockElement === canvas;
     if (!locked) {
-      dig = false;
-      place = false;
       look.x = 0;
       look.y = 0;
+      actions.length = 0;
     }
     onLock(locked);
   });
@@ -36,8 +38,8 @@ export function createInput(canvas) {
 
   canvas.addEventListener('mousedown', (event) => {
     if (!locked) return;
-    if (event.button === 0) dig = true;
-    if (event.button === 2) place = true;
+    if (event.button === 0) actions.push({ type: 'dig' });
+    if (event.button === 2) actions.push({ type: 'place' });
     event.preventDefault();
   });
 
@@ -65,28 +67,20 @@ export function createInput(canvas) {
     return taken;
   }
 
-  /**
-   * The controls for one simulation step. One-shot actions (dig, place, slot) are only handed
-   * out when `withActions` is true, so a slow frame with several sub-steps cannot mine twice.
-   */
-  function poll(withActions = true) {
-    const forward = (held.has('KeyW') || held.has('ArrowUp') ? 1 : 0) - (held.has('KeyS') || held.has('ArrowDown') ? 1 : 0);
-    const strafe = (held.has('KeyD') || held.has('ArrowRight') ? 1 : 0) - (held.has('KeyA') || held.has('ArrowLeft') ? 1 : 0);
-    const controls = {
-      forward,
-      strafe,
+  /** Every click and slot press since the last drain, in the order they happened. */
+  function takeActions() {
+    if (actions.length === 0) return [];
+    return actions.splice(0, actions.length);
+  }
+
+  /** The held movement keys for one simulation step. */
+  function poll() {
+    return {
+      forward: (held.has('KeyW') || held.has('ArrowUp') ? 1 : 0) - (held.has('KeyS') || held.has('ArrowDown') ? 1 : 0),
+      strafe: (held.has('KeyD') || held.has('ArrowRight') ? 1 : 0) - (held.has('KeyA') || held.has('ArrowLeft') ? 1 : 0),
       jump: held.has('Space'),
       sprint: held.has('ShiftLeft') || held.has('ShiftRight'),
-      dig: withActions ? dig : false,
-      place: withActions ? place : false,
-      slot: withActions ? slot : -1,
     };
-    if (withActions) {
-      dig = false;
-      place = false;
-      slot = -1;
-    }
-    return controls;
   }
 
   return {
@@ -98,6 +92,7 @@ export function createInput(canvas) {
     },
     requestLock,
     takeLook,
+    takeActions,
     poll,
   };
 }

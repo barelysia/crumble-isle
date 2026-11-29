@@ -5,6 +5,8 @@
 // the summary the judge reads, with the vendored make.fun library.
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
+// The milestone-2 pass is entirely inside game/: shared aim preview, cracked rim warnings, the
+// first-person pick and the patterned face mesher. This entry only packages those static files.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 

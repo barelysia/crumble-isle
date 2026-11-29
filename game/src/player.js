@@ -1,10 +1,12 @@
 // The walker: a small box in the voxel grid with first-person look angles, gravity, jumping and
 // one-block step-up. Movement resolves one axis at a time so a wall stops the walker without
 // stealing the slide along it, and the fall check hands the "you fell" moment back to game.js.
+// The pose helpers are for staged screenshots and tests; normal play never calls them.
 import { CRUMBLE, PLAYER } from './config.js';
 
 const EPS = 1e-4;
 const HALF = PLAYER.width / 2;
+const PITCH_LIMIT = Math.PI / 2 - 0.03;
 
 export function createPlayer(world) {
   const body = {
@@ -39,6 +41,22 @@ export function createPlayer(world) {
     body.vz = 0;
   }
 
+  /** Point the camera at a world position (used to settle a repeatable staged frame). */
+  function aimAt(x, y, z) {
+    const dx = x - body.x;
+    const dy = y - (body.y + PLAYER.eye);
+    const dz = z - body.z;
+    const flat = Math.hypot(dx, dz);
+    body.yaw = Math.atan2(-dx, -dz);
+    body.pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, Math.atan2(dy, flat)));
+  }
+
+  function setPose(x, y, z, yaw, pitch) {
+    teleport(x, y, z);
+    body.yaw = yaw;
+    body.pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, pitch));
+  }
+
   /** Does the body's box overlap any solid voxel at this position? */
   function collides(x, y, z) {
     const minX = Math.floor(x - HALF + EPS);
@@ -60,8 +78,7 @@ export function createPlayer(world) {
   function look(dx, dy) {
     body.yaw -= dx * PLAYER.lookSpeed;
     body.pitch -= dy * PLAYER.lookSpeed;
-    const limit = Math.PI / 2 - 0.03;
-    body.pitch = Math.max(-limit, Math.min(limit, body.pitch));
+    body.pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, body.pitch));
   }
 
   /** A unit vector in the direction the camera is looking. */
@@ -85,6 +102,27 @@ export function createPlayer(world) {
       y + 1 > body.y + pad && y < body.y + PLAYER.height - pad &&
       z + 1 > body.z - HALF + pad && z < body.z + HALF - pad
     );
+  }
+
+  /** Move on one horizontal axis, stepping up one block when the ground is level enough. */
+  function moveAxis(axis, delta) {
+    if (delta === 0) return;
+    const nx = axis === 'x' ? body.x + delta : body.x;
+    const nz = axis === 'z' ? body.z + delta : body.z;
+    if (!collides(nx, body.y, nz)) {
+      body.x = nx;
+      body.z = nz;
+      return;
+    }
+    const lifted = body.y + 1;
+    if (body.onGround && !collides(nx, lifted, nz) && !collides(body.x, lifted, body.z)) {
+      body.y = lifted;
+      body.x = nx;
+      body.z = nz;
+      return;
+    }
+    if (axis === 'x') body.vx = 0;
+    else body.vz = 0;
   }
 
   /**
@@ -111,25 +149,8 @@ export function createPlayer(world) {
     }
     body.vy = Math.max(body.vy - PLAYER.gravity * dt, -40);
 
-    const nx = body.x + body.vx * dt;
-    if (!collides(nx, body.y, body.z)) {
-      body.x = nx;
-    } else if (body.onGround && !collides(nx, body.y + 1, body.z) && !collides(body.x, body.y + 1, body.z)) {
-      body.y += 1;
-      body.x = nx;
-    } else {
-      body.vx = 0;
-    }
-
-    const nz = body.z + body.vz * dt;
-    if (!collides(body.x, body.y, nz)) {
-      body.z = nz;
-    } else if (body.onGround && !collides(body.x, body.y + 1, nz) && !collides(body.x, body.y + 1, body.z)) {
-      body.y += 1;
-      body.z = nz;
-    } else {
-      body.vz = 0;
-    }
+    moveAxis('x', body.vx * dt);
+    moveAxis('z', body.vz * dt);
 
     body.onGround = false;
     const ny = body.y + body.vy * dt;
@@ -158,5 +179,5 @@ export function createPlayer(world) {
     return { fell: body.y < CRUMBLE.respawnY };
   }
 
-  return { body, spawn, teleport, look, forward, eye, intersectsBlock, update, collides };
+  return { body, spawn, teleport, setPose, aimAt, look, forward, eye, intersectsBlock, update, collides };
 }

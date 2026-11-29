@@ -11,6 +11,9 @@
     --cream: #f6eeda;
     --coral: #ff7b57;
     --coral-dark: #e85f3d;
+    --amber: #ffb13c;
+    --amber-hot: #ff4a24;
+    --cyan: #63e6ff;
     --mint: #9fe0c4;
     --line: rgba(246, 238, 218, 0.25);
     --font: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -43,12 +46,12 @@
     inset: 0;
     pointer-events: none;
     z-index: 2;
-    text-shadow: 0 1px 2px rgba(10, 35, 38, 0.45);
+    text-shadow: 0 1px 2px rgba(10, 35, 38, 0.55);
   }
   #vignette {
     position: absolute;
     inset: 0;
-    background: radial-gradient(ellipse at center, transparent 48%, rgba(9, 34, 37, 0.28) 100%);
+    background: radial-gradient(ellipse at center, transparent 46%, rgba(9, 34, 37, 0.32) 100%);
   }
   .brand {
     position: absolute;
@@ -88,6 +91,78 @@
     margin-left: 6px;
     letter-spacing: 0.02em;
   }
+  .readouts {
+    position: absolute;
+    top: 22px;
+    right: 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    align-items: flex-end;
+  }
+  .readout {
+    display: flex;
+    align-items: baseline;
+    gap: 9px;
+    padding: 6px 10px;
+    border: 1px solid var(--line);
+    background: rgba(9, 34, 37, 0.55);
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: rgba(246, 238, 218, 0.62);
+  }
+  .readout b {
+    min-width: 64px;
+    text-align: right;
+    color: var(--cream);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+  }
+  #ghost.ready { color: var(--cyan); }
+  #rim {
+    position: absolute;
+    top: 106px;
+    right: 26px;
+    width: 196px;
+    padding: 9px 11px 8px;
+    border: 1px solid var(--line);
+    background: rgba(9, 34, 37, 0.55);
+    opacity: 0.82;
+  }
+  #rim.armed {
+    border-color: rgba(255, 177, 60, 0.75);
+    background: rgba(44, 25, 9, 0.7);
+    opacity: 1;
+  }
+  .rim-title {
+    display: flex;
+    justify-content: space-between;
+    font-size: 9px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: rgba(246, 238, 218, 0.6);
+  }
+  #rim.armed .rim-title b { color: var(--amber); }
+  #rim-count {
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    color: var(--mint);
+  }
+  .rim-track {
+    height: 4px;
+    margin-top: 7px;
+    background: rgba(246, 238, 218, 0.12);
+    overflow: hidden;
+  }
+  #rim-fill {
+    display: block;
+    height: 100%;
+    width: 0;
+    background: var(--mint);
+    transition: width 120ms linear, background 160ms ease;
+  }
+  #rim.armed #rim-fill { background: linear-gradient(90deg, var(--amber), var(--amber-hot)); }
   #crosshair {
     position: absolute;
     left: 50%;
@@ -95,7 +170,7 @@
     width: 22px;
     height: 22px;
     transform: translate(-50%, -50%);
-    opacity: 0.9;
+    opacity: 0.92;
   }
   #crosshair::before, #crosshair::after {
     content: "";
@@ -110,10 +185,10 @@
     top: 26px;
     left: 50%;
     transform: translateX(-50%);
-    min-width: 330px;
+    min-width: 350px;
     padding: 12px 26px 13px;
     text-align: center;
-    border: 1px solid rgba(255, 224, 198, 0.7);
+    border: 1px solid rgba(255, 224, 198, 0.72);
     background: linear-gradient(180deg, rgba(255, 123, 87, 0.96), rgba(214, 73, 44, 0.96));
     color: #fff6e8;
     box-shadow: 0 12px 34px rgba(120, 34, 15, 0.35);
@@ -128,18 +203,19 @@
     display: block;
     margin-top: 3px;
     font-size: 12px;
-    color: rgba(255, 246, 232, 0.86);
+    color: rgba(255, 246, 232, 0.88);
     letter-spacing: 0.04em;
   }
   #banner.danger {
     animation: banner-pulse 620ms ease-in-out infinite alternate;
+    background: linear-gradient(180deg, rgba(255, 74, 36, 0.98), rgba(188, 34, 14, 0.98));
   }
   @keyframes banner-in { from { opacity: 0; transform: translate(-50%, -8px); } }
   @keyframes banner-pulse { from { box-shadow: 0 0 0 0 rgba(255, 123, 87, 0.0); } to { box-shadow: 0 0 34px 4px rgba(255, 123, 87, 0.55); } }
   #toast {
     position: absolute;
     left: 50%;
-    bottom: 128px;
+    bottom: 142px;
     transform: translateX(-50%);
     padding: 9px 18px;
     background: rgba(11, 36, 39, 0.82);
@@ -152,6 +228,21 @@
     transition: opacity 160ms ease, transform 160ms ease;
   }
   #toast.show { opacity: 1; transform: translate(-50%, -4px); }
+  #held {
+    position: absolute;
+    left: 50%;
+    bottom: 106px;
+    transform: translateX(-50%);
+    padding: 4px 12px;
+    background: rgba(9, 34, 37, 0.66);
+    border: 1px solid var(--line);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--cream);
+  }
+  #held.empty { color: rgba(246, 238, 218, 0.45); }
   #hotbar {
     position: absolute;
     left: 50%;
@@ -161,6 +252,7 @@
     gap: 6px;
   }
   .slot {
+    position: relative;
     width: 62px;
     padding: 7px 6px 6px;
     border: 1px solid var(--line);
@@ -169,23 +261,34 @@
     flex-direction: column;
     align-items: center;
     gap: 4px;
-    opacity: 0.72;
+    opacity: 0.74;
   }
   .slot.selected {
     border-color: var(--cream);
-    background: rgba(9, 34, 37, 0.9);
+    background: rgba(9, 34, 37, 0.94);
     opacity: 1;
     box-shadow: 0 0 0 1px rgba(246, 238, 218, 0.25), 0 6px 18px rgba(9, 34, 37, 0.35);
+  }
+  .slot.selected::after {
+    content: "";
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    bottom: -1px;
+    height: 2px;
+    background: var(--cyan);
   }
   .slot .chip {
     width: 26px;
     height: 26px;
-    border: 1px solid rgba(0, 0, 0, 0.22);
-    box-shadow: inset 0 -8px 0 rgba(0, 0, 0, 0.14), inset 0 7px 0 rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(0, 0, 0, 0.24);
+    box-shadow: inset 0 -8px 0 rgba(0, 0, 0, 0.16), inset 0 7px 0 rgba(255, 255, 255, 0.18);
   }
   .slot .key {
     position: absolute;
-    opacity: 0.6;
+    top: 3px;
+    left: 5px;
+    opacity: 0.55;
     font-size: 9px;
   }
   .slot .name {
@@ -220,14 +323,14 @@
     justify-content: center;
     background:
       radial-gradient(ellipse at 30% 20%, rgba(159, 208, 234, 0.25), transparent 55%),
-      linear-gradient(180deg, rgba(9, 34, 37, 0.38) 0%, rgba(9, 34, 37, 0.62) 100%);
+      linear-gradient(180deg, rgba(9, 34, 37, 0.4) 0%, rgba(9, 34, 37, 0.66) 100%);
     backdrop-filter: blur(2px);
   }
   .panel {
-    width: min(720px, calc(100vw - 48px));
-    padding: 46px 52px 42px;
+    width: min(760px, calc(100vw - 48px));
+    padding: 46px 52px 40px;
     border: 1px solid rgba(246, 238, 218, 0.32);
-    background: linear-gradient(160deg, rgba(12, 43, 46, 0.92), rgba(10, 34, 37, 0.95));
+    background: linear-gradient(160deg, rgba(12, 43, 46, 0.93), rgba(10, 34, 37, 0.96));
     box-shadow: 0 40px 90px rgba(5, 20, 22, 0.5), inset 0 1px 0 rgba(246, 238, 218, 0.14);
     position: relative;
   }
@@ -248,8 +351,8 @@
     color: var(--mint);
   }
   h1 {
-    margin: 12px 0 14px;
-    font-size: clamp(44px, 7.2vw, 92px);
+    margin: 10px 0 12px;
+    font-size: clamp(44px, 6.9vw, 88px);
     line-height: 0.86;
     letter-spacing: -0.035em;
     font-weight: 900;
@@ -265,14 +368,14 @@
     padding-left: 4px;
   }
   .lede {
-    margin: 0 0 22px;
-    max-width: 54ch;
+    margin: 0 0 18px;
+    max-width: 58ch;
     font-size: 15px;
     line-height: 1.55;
-    color: rgba(246, 238, 218, 0.82);
+    color: rgba(246, 238, 218, 0.84);
   }
   .rules {
-    margin: 0 0 28px;
+    margin: 0 0 18px;
     padding: 0;
     list-style: none;
     display: grid;
@@ -284,7 +387,7 @@
     padding-top: 10px;
     font-size: 12px;
     line-height: 1.45;
-    color: rgba(246, 238, 218, 0.72);
+    color: rgba(246, 238, 218, 0.74);
   }
   .rules b {
     display: block;
@@ -294,6 +397,33 @@
     text-transform: uppercase;
     margin-bottom: 3px;
   }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 24px;
+  }
+  .legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 9px;
+    border: 1px solid var(--line);
+    background: rgba(9, 34, 37, 0.5);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(246, 238, 218, 0.72);
+  }
+  .legend i {
+    width: 10px;
+    height: 10px;
+    display: block;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+  }
+  .legend .swatch-cyan { background: rgba(99, 230, 255, 0.42); border-color: var(--cyan); }
+  .legend .swatch-amber { background: repeating-linear-gradient(135deg, var(--amber) 0 2px, #7a3d0c 2px 4px); border-color: var(--amber); }
+  .legend .swatch-cream { background: transparent; border-color: var(--cream); }
   button {
     font-family: var(--font);
     cursor: pointer;
@@ -314,12 +444,14 @@
     margin: 16px 0 0;
     font-size: 11px;
     letter-spacing: 0.06em;
-    color: rgba(246, 238, 218, 0.5);
+    color: rgba(246, 238, 218, 0.52);
   }
   #pause .panel { width: min(430px, calc(100vw - 48px)); text-align: center; padding: 38px 40px 34px; }
   #pause h2 { margin: 0 0 6px; font-size: 34px; letter-spacing: -0.02em; }
   #pause p { margin: 0 0 24px; font-size: 14px; color: rgba(246, 238, 218, 0.66); }
-  @media (max-width: 640px) {
+  @media (max-width: 760px) {
+    .readouts, #rim { right: 12px; }
+    #rim { width: 168px; }
     .rules { grid-template-columns: 1fr; }
     .panel { padding: 34px 26px 30px; }
     #hotbar { gap: 3px; }
@@ -340,9 +472,18 @@
     <div>Falls<b id="falls">0</b></div>
     <div>Isle<b id="isle">0</b></div>
   </div>
+  <div class="readouts">
+    <div class="readout"><span>Target</span><b id="target">—</b></div>
+    <div class="readout"><span>Ghost</span><b id="ghost">BLOCKED</b></div>
+  </div>
+  <div id="rim">
+    <div class="rim-title"><span>Rim</span><b id="rim-count">STABLE</b></div>
+    <div class="rim-track"><i id="rim-fill"></i></div>
+  </div>
   <div id="crosshair"></div>
   <div id="banner" class="hidden"><b>THE RIM IS GIVING WAY</b><span>step back — the ground is about to drop</span></div>
   <div id="toast"></div>
+  <div id="held">Loam ×6</div>
   <div id="hotbar"></div>
   <div id="hint">WASD walk · Space jump · LMB mine · RMB place · 1–6 pick · Esc pause</div>
 </div>
@@ -351,12 +492,17 @@
   <div class="panel">
     <div class="eyebrow">a floating voxel sandbox</div>
     <h1>Crumble<span>Isle</span></h1>
-    <p class="lede">One island. One rule. The rim shivers when you come close, then drops into the cloud sea — and the ground behind it goes with it. Mine, build, and keep moving before the edge catches up.</p>
+    <p class="lede">One island. One rule. The rim cracks amber when you come close, then drops into the cloud sea — and the ground behind it goes with it. Mine, build, and keep moving before the edge catches up.</p>
     <ul class="rules">
-      <li><b>Step near the rim</b>The edge block flashes amber for two seconds before it loses its grip.</li>
-      <li><b>Nothing is free</b>A block you place is yours: it stays solid and makes a bridge.</li>
+      <li><b>Read the cracks</b>A rim block cracks and burns amber for two seconds before it loses its grip.</li>
+      <li><b>Bridge the gap</b>The cyan ghost shows the next block. What you place is yours: solid, permanent, a way back.</li>
       <li><b>The isle shrinks</b>Wherever you linger, the edge eats inward. Keep moving outward.</li>
     </ul>
+    <div class="legend">
+      <span><i class="swatch-cream"></i>thin outline = mining target</span>
+      <span><i class="swatch-cyan"></i>cyan ghost = placement cell</span>
+      <span><i class="swatch-amber"></i>amber cracks = about to fall</span>
+    </div>
     <button id="start">Start building</button>
     <p class="small">Mouse look · WASD walk · Space jump · LMB mine · RMB place · 1–6 pick · Esc pause</p>
   </div>

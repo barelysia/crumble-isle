@@ -1,6 +1,6 @@
 // Every tuning number for Crumble Isle in one place: the island's size and layers, its block
-// palette, the walker's body and reach, and the rim-crumble timings that give the twist its bite.
-// The unit of length is one block; the unit of time is one second.
+// palette, the walker's body and reach, the rim-crumble timings that give the twist its bite,
+// and the colours the preview and the warning pass use. Length is one block, time one second.
 
 /** The fixed simulation step, in seconds. */
 export const STEP = 1 / 60;
@@ -12,6 +12,8 @@ export const WORLD = {
   sz: 44,
   radius: 18,
   top: 18,
+  trees: 6,
+  oreVeins: 11,
 };
 
 export const BLOCK = {
@@ -27,15 +29,16 @@ export const BLOCK = {
 /**
  * Every block kind: its display name, whether it stops the walker, whether it is part of the
  * island's rim (only ground crumbles), and the three face colours the mesher shades from.
+ * Tops are lighter than sides, sides lighter than undersides, so a step or a ledge reads at once.
  */
 export const BLOCKS = [
   { name: 'Air', solid: false, ground: false, top: 0, side: 0, bottom: 0 },
-  { name: 'Turf', solid: true, ground: true, top: 0x74b455, side: 0x83603c, bottom: 0x6b4c2e },
-  { name: 'Loam', solid: true, ground: true, top: 0x916844, side: 0x845c3b, bottom: 0x6d4a2e },
-  { name: 'Slate', solid: true, ground: true, top: 0x8b99a6, side: 0x77848f, bottom: 0x5f6b75 },
-  { name: 'Sunstone', solid: true, ground: true, top: 0xe0ad5c, side: 0xa8875a, bottom: 0x7c6344 },
-  { name: 'Driftwood', solid: true, ground: false, top: 0xc09a66, side: 0x8f6a44, bottom: 0xb08a58 },
-  { name: 'Canopy', solid: true, ground: false, top: 0x5aa565, side: 0x4a8f54, bottom: 0x3d7946 },
+  { name: 'Turf', solid: true, ground: true, top: 0x79bd58, side: 0x7d5a37, bottom: 0x5f4329 },
+  { name: 'Loam', solid: true, ground: true, top: 0xa0734b, side: 0x87603d, bottom: 0x67482c },
+  { name: 'Slate', solid: true, ground: true, top: 0x9dabb8, side: 0x7f8d99, bottom: 0x5d6974 },
+  { name: 'Sunstone', solid: true, ground: true, top: 0xe6b45f, side: 0xa98a5c, bottom: 0x7d6344 },
+  { name: 'Driftwood', solid: true, ground: false, top: 0xc9a36d, side: 0x8d6944, bottom: 0xa98354 },
+  { name: 'Canopy', solid: true, ground: false, top: 0x5fb36c, side: 0x4a9356, bottom: 0x3a7044 },
 ];
 
 /** What a fresh walker starts with: a handful of loam so the first bridge is always possible. */
@@ -62,6 +65,34 @@ export const CRUMBLE = {
   warnRadius: 3.6,
   fallGravity: 22,
   respawnY: -9,
+  hotFraction: 0.42,
+};
+
+/** The two read-outs drawn in the world: the mining outline and the placement ghost. */
+export const PREVIEW = {
+  outline: 0xf7efdc,
+  outlineOpacity: 0.88,
+  ghost: 0x63e6ff,
+  ghostOpacity: 0.18,
+  ghostEdgeOpacity: 0.9,
+  ghostPulse: 0.03,
+};
+
+/** The warning pass: a bold amber frame and dark cracks that intensify as the block lets go. */
+export const CRUMBLE_VISUAL = {
+  edge: 0xffb13c,
+  hot: 0xff3d1a,
+  crack: 0x2b1206,
+  fillOpacity: 0.07,
+  edgeThickness: 0.018,
+  pulseHz: 9,
+};
+
+/** The first-person tool: how long each action's swing lasts and how far the idle sways. */
+export const HAND = {
+  mineDuration: 0.24,
+  placeDuration: 0.18,
+  idleSway: 0.012,
 };
 
 /** Palette for the sky, the fog and the cloud sea far below the island. */

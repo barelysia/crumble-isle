@@ -1,6 +1,7 @@
 // A small seeded random source (mulberry32) plus the smooth noise the island's outline and its
 // surface roll are built from. The same seed always grows the same island, which keeps the
-// staged screenshot scenes repeatable.
+// staged screenshot scenes repeatable tooling: `chance` and `pick` keep the generators readable,
+// and `hash3` gives the mesher a stable, seedless speckle for a block's corners.
 
 export function createRandom(seed) {
   let a = seed | 0;
@@ -20,6 +21,27 @@ export function between(random, min, max) {
 /** A random integer in [min, max]. */
 export function intBetween(random, min, max) {
   return min + Math.floor(random() * (max - min + 1));
+}
+
+/** True with probability p. */
+export function chance(random, p) {
+  return random() < p;
+}
+
+/** One element of a non-empty array, chosen with the seeded source. */
+export function pick(random, values) {
+  return values[Math.min(values.length - 1, Math.floor(random() * values.length))];
+}
+
+/**
+ * A stable 0..1 hash of three integers and a salt, with no random source: the same cell corner
+ * always gets the same speckle, whichever seed grew the island.
+ */
+export function hash3(x, y, z, salt = 0) {
+  let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(z | 0, 2147483647) ^ Math.imul(salt | 0, 1274126177);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
 }
 
 /** Smooth 2D value noise in [-1, 1], cheap enough to call per column at generation time. */

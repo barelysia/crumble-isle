@@ -1,15 +1,15 @@
-// The voxel island: a floating lens of turf, loam and slate with a handful of trees and sunstone
+// The voxel island: a floating lens of turf, loam and slate with a stand of trees and sunstone
 // pockets. This module owns the grid only — reading and writing cells, deciding which cells are
 // solid, which are rim cells, which faces the mesher must draw, and the ray a look direction
 // travels through. The crumbling rule itself lives in crumble.js.
 import { BLOCK, BLOCKS, WORLD } from './config.js';
-import { createNoise2D, intBetween } from './random.js';
+import { chance, createNoise2D, intBetween } from './random.js';
 
 export function createWorld(random) {
   const { sx, sy, sz, radius, top: TOP } = WORLD;
   const cells = new Uint8Array(sx * sy * sz);
   const placed = new Set();
-  const state = { solidCount: 0, seedRolls: 0 };
+  const state = { solidCount: 0, seedRolls: 0, trees: 0, oreVeins: 0 };
   const noise = createNoise2D(random);
 
   const index = (x, y, z) => (y * sz + z) * sx + x;
@@ -63,12 +63,8 @@ export function createWorld(random) {
     );
   }
 
-  function generate() {
-    cells.fill(0);
-    placed.clear();
-    state.seedRolls += 1;
-
-    // The island: a lens carved from a wobbly circle, with a rolling grass crown and a point below.
+  /** A wobbly circular lens: rolling turf on top, loam beneath, slate tapering to a point. */
+  function carveIsland() {
     for (let x = 0; x < sx; x += 1) {
       for (let z = 0; z < sz; z += 1) {
         const nx = (x - centerX) / radius;
@@ -89,21 +85,23 @@ export function createWorld(random) {
         }
       }
     }
+  }
 
-    // Sunstone pockets: short veins buried in the slate, a few blocks under the crown.
+  /** Short sunstone veins buried in the slate, a few blocks under the crown. */
+  function seedOres() {
     let veins = 0;
-    for (let attempt = 0; attempt < 60 && veins < 10; attempt += 1) {
+    for (let attempt = 0; attempt < 80 && veins < WORLD.oreVeins; attempt += 1) {
       const angle = random() * Math.PI * 2;
-      const reach = 0.18 + random() * 0.6;
+      const reach = 0.16 + random() * 0.64;
       const x = Math.round(centerX + Math.cos(angle) * reach * radius);
       const z = Math.round(centerZ + Math.sin(angle) * reach * radius);
       const surface = topAt(x, z);
       if (surface < 0) continue;
-      const y = surface - 3 - intBetween(random, 0, 7);
+      const y = surface - 3 - intBetween(random, 0, 6);
       if (get(x, y, z) !== BLOCK.SLATE) continue;
-      const size = intBetween(random, 2, 5);
+      const size = intBetween(random, 2, 6);
       let laid = 0;
-      for (let i = 0; i < size * 4 && laid < size; i += 1) {
+      for (let i = 0; i < size * 5 && laid < size; i += 1) {
         const ox = intBetween(random, -1, 1);
         const oy = intBetween(random, -1, 1);
         const oz = intBetween(random, -1, 1);
@@ -114,49 +112,81 @@ export function createWorld(random) {
       }
       if (laid > 0) veins += 1;
     }
+    state.oreVeins = veins;
+  }
 
-    // A few trees, kept away from the spawn clearing at the centre.
+  /** Is there room for a full crown around this trunk without hanging over the rim? */
+  function treeFits(x, ground, z) {
+    if (ground < TOP - 2 || get(x, ground, z) !== BLOCK.TURF) return false;
+    if (isEdge(x, ground, z)) return false;
+    for (let dx = -2; dx <= 2; dx += 1) {
+      for (let dz = -2; dz <= 2; dz += 1) {
+        if (topAt(x + dx, z + dz) < ground - 1) return false;
+      }
+    }
+    return get(x, ground + 1, z) === BLOCK.AIR;
+  }
+
+  /** A stand of trees with two crown silhouettes, kept clear of the spawn and the rim. */
+  function plantTrees() {
     let trees = 0;
-    for (let attempt = 0; attempt < 90 && trees < 4; attempt += 1) {
+    for (let attempt = 0; attempt < 180 && trees < WORLD.trees; attempt += 1) {
       const angle = random() * Math.PI * 2;
-      const reach = 0.24 + random() * 0.4;
+      const reach = 0.26 + random() * 0.46;
       const x = Math.round(centerX + Math.cos(angle) * reach * radius);
       const z = Math.round(centerZ + Math.sin(angle) * reach * radius);
-      if (Math.hypot(x - centerX, z - centerZ) < 5) continue;
+      if (Math.hypot(x - centerX, z - centerZ) < 5.5) continue;
       const ground = topAt(x, z);
-      if (ground < 0 || get(x, ground, z) !== BLOCK.TURF) continue;
-      if (get(x, ground + 1, z) !== BLOCK.AIR) continue;
+      if (ground < 0 || !treeFits(x, ground, z)) continue;
 
-      const height = intBetween(random, 4, 5);
+      const tall = chance(random, 0.55);
+      const height = tall ? intBetween(random, 5, 6) : intBetween(random, 4, 4);
       for (let y = 1; y <= height; y += 1) set(x, ground + y, z, BLOCK.WOOD);
       const crownY = ground + height;
-      for (let dy = -2; dy <= 1; dy += 1) {
-        const spread = dy >= 0 ? 1 : 2;
+      const broad = tall && chance(random, 0.5);
+      const spreads = broad ? [2, 2, 1] : [2, 1, 1];
+      for (let layer = 0; layer < spreads.length; layer += 1) {
+        const spread = spreads[layer];
+        const y = crownY + 1 - layer;
         for (let dx = -spread; dx <= spread; dx += 1) {
           for (let dz = -spread; dz <= spread; dz += 1) {
-            if (dx * dx + dz * dz > spread * spread + (dy < 0 ? 1 : 0)) continue;
-            if (dx === 0 && dz === 0 && dy <= 0) continue;
-            const id = get(x + dx, crownY + dy, z + dz);
-            if (id === BLOCK.AIR) set(x + dx, crownY + dy, z + dz, BLOCK.CANOPY);
+            if (dx === 0 && dz === 0 && layer > 0) continue;
+            if (Math.abs(dx) === spread && Math.abs(dz) === spread && spread > 1) continue;
+            if (get(x + dx, y, z + dz) === BLOCK.AIR) set(x + dx, y, z + dz, BLOCK.CANOPY);
           }
         }
       }
+      // A single leaf over the trunk's cut top so the tree reads as a crown from below.
+      if (get(x, crownY + 1, z) === BLOCK.AIR) set(x, crownY + 1, z, BLOCK.CANOPY);
       trees += 1;
     }
+    state.trees = trees;
+  }
 
-    // Count after the direct writes above (set() was used for the trees only).
-    state.solidCount = 0;
-    for (let i = 0; i < cells.length; i += 1) if (BLOCKS[cells[i]].solid) state.solidCount += 1;
-    // The spawn clearing: two columns of air over the centre so the walker never wakes in a tree.
+  /** Clear the centre so the walker never wakes inside a trunk or a leaf. */
+  function clearSpawn() {
     const cx = Math.round(centerX);
     const cz = Math.round(centerZ);
     for (let x = cx - 2; x <= cx + 2; x += 1) {
       for (let z = cz - 2; z <= cz + 2; z += 1) {
-        for (let y = TOP; y < TOP + 8; y += 1) {
-          if (get(x, y, z) !== BLOCK.AIR && !BLOCKS[get(x, y, z)].ground) set(x, y, z, BLOCK.AIR);
+        for (let y = TOP; y < TOP + 9; y += 1) {
+          const id = get(x, y, z);
+          if (id !== BLOCK.AIR && !BLOCKS[id].ground) set(x, y, z, BLOCK.AIR);
         }
       }
     }
+  }
+
+  function generate() {
+    cells.fill(0);
+    placed.clear();
+    state.seedRolls += 1;
+    carveIsland();
+    seedOres();
+    plantTrees();
+    clearSpawn();
+    state.solidCount = 0;
+    for (let i = 0; i < cells.length; i += 1) if (BLOCKS[cells[i]].solid) state.solidCount += 1;
   }
 
   /** The best place to wake up: near the middle, on ground, two blocks of headroom and not on the rim. */
@@ -208,6 +238,38 @@ export function createWorld(random) {
       }
     }
     return best;
+  }
+
+  /** The tallest trunk and a safe inland stance looking at it, for a repeatable scenery frame. */
+  function findTreeView(distance = 7) {
+    const trunks = new Map();
+    for (let y = 0; y < sy; y += 1) {
+      for (let z = 0; z < sz; z += 1) {
+        for (let x = 0; x < sx; x += 1) {
+          if (get(x, y, z) !== BLOCK.WOOD) continue;
+          const k = `${x},${z}`;
+          const at = trunks.get(k) ?? { x, z, low: y, high: y };
+          at.low = Math.min(at.low, y);
+          at.high = Math.max(at.high, y);
+          trunks.set(k, at);
+        }
+      }
+    }
+    const sorted = [...trunks.values()].sort((a, b) => (b.high - b.low) - (a.high - a.low));
+    const tree = sorted[0];
+    if (!tree) return null;
+    const dx = tree.x + 0.5 - centerX;
+    const dz = tree.z + 0.5 - centerZ;
+    const length = Math.hypot(dx, dz) || 1;
+    const standX = Math.round(tree.x + 0.5 - (dx / length) * distance);
+    const standZ = Math.round(tree.z + 0.5 - (dz / length) * distance);
+    const standY = topAt(standX, standZ);
+    if (standY < 0) return null;
+    return {
+      tree: { x: tree.x, y: tree.low, z: tree.z },
+      stand: { x: standX + 0.5, y: standY + 1.001, z: standZ + 0.5 },
+      look: { x: tree.x + 0.5 - (standX + 0.5), z: tree.z + 0.5 - (standZ + 0.5) },
+    };
   }
 
   /** Remove a block and return what it was (0 when nothing could be removed). */
@@ -297,6 +359,7 @@ export function createWorld(random) {
     topAt,
     findSpawn,
     findRim,
+    findTreeView,
     breakBlock,
     placeBlock,
     raycast,

@@ -3,11 +3,12 @@
 // collision and drops away as a falling block. A cell that the drop newly exposes on the next
 // row inland becomes a rim cell too, so the edge eats inward wherever the walker lingers.
 //
-// The module holds no rendering: it reports what armed and what fell, and render.js draws it.
+// The module holds no rendering: it reports what armed, how far each warning has run, and what
+// fell, and render.js turns that into the amber frame and the cracks.
 import { CRUMBLE } from './config.js';
 
 export function createCrumble(world) {
-  /** key -> { x, y, z, id, time, total } */
+  /** key -> { x, y, z, id, time, total, age, seed } */
   const warnings = new Map();
   /** Falling debris: { x, y, z, id, vy, spin, tilt } in world coordinates. */
   const falling = [];
@@ -48,10 +49,11 @@ export function createCrumble(world) {
     return null;
   }
 
-  /** How many armed cells sit near a point, and how soon the first one drops. */
+  /** How many armed cells sit near a point, how soon the first drops, and how far the worst has run. */
   function nearInfo(point, radius = 3.4) {
     let count = 0;
     let time = Infinity;
+    let progress = 0;
     for (const warning of warnings.values()) {
       const dx = warning.x + 0.5 - point.x;
       const dy = warning.y + 0.5 - point.y;
@@ -59,8 +61,9 @@ export function createCrumble(world) {
       if (dx * dx + dy * dy + dz * dz > radius * radius) continue;
       count += 1;
       if (warning.time < time) time = warning.time;
+      progress = Math.max(progress, warning.age / warning.total);
     }
-    return { count, time: count > 0 ? time : 0 };
+    return { count, time: count > 0 ? time : 0, progress };
   }
 
   /**
@@ -90,7 +93,17 @@ export function createCrumble(world) {
           const dz = z + 0.5 - point.z;
           if (dx * dx + dy * dy + dz * dz > radius * radius) continue;
           const id = world.get(x, y, z);
-          warnings.set(k, { x, y, z, id, time: CRUMBLE.warnTime, total: CRUMBLE.warnTime });
+          warnings.set(k, {
+            x,
+            y,
+            z,
+            id,
+            time: CRUMBLE.warnTime,
+            total: CRUMBLE.warnTime,
+            age: 0,
+            // Stable across frames and reloads: the crack pattern belongs to the cell.
+            seed: (Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791)) >>> 0,
+          });
           started.push({ x, y, z, id });
         }
       }
@@ -102,6 +115,7 @@ export function createCrumble(world) {
         continue;
       }
       warning.time -= dt;
+      warning.age = Math.min(warning.total, warning.age + dt);
       if (warning.time > 0) continue;
       const id = world.breakBlock(warning.x, warning.y, warning.z);
       warnings.delete(k);
