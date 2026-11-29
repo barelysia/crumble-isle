@@ -1,13 +1,14 @@
 // Boot and the one loop: input is read every frame, the game advances in fixed 1/60 s steps and the
-// renderer paints what is there. Title, play, paused, won and lost screens.
+// renderer paints what is there. Title, play and paused screens. Pointer lock gives mouse look.
 //
 // ?seed=N fixes the world. ?shot=start|play|end (with &seed=N) stages that scene instead of running
 // the loop, paints it twice and sets window.__shotReady for a screenshot.
-import { BEST_KEY, STEP, VIEW } from './config.js';
+import { STEP } from './config.js';
 import { createRandom } from './random.js';
-import { createGame, MODE_LOST, MODE_PAUSED, MODE_PLAY, MODE_TITLE, MODE_WON } from './game.js';
-import { ACTION_CONFIRM, ACTION_PAUSE, createInput } from './input.js';
+import { createGame, MODE_PAUSED, MODE_PLAY, MODE_TITLE } from './game.js';
+import { createInput } from './input.js';
 import { createRenderer } from './render.js';
+import { createHud } from './hud.js';
 import { stageShot } from './shots.js';
 
 const MAX_FRAME = 0.25;
@@ -19,21 +20,41 @@ const seed = Number.isInteger(seedParam) ? seedParam : Math.floor(Math.random() 
 const canvas = document.getElementById('game');
 const game = createGame(createRandom(seed));
 const renderer = createRenderer(canvas);
+const hud = createHud();
+const input = createInput(canvas);
 
-function readBest() {
-  try {
-    return Number.parseInt(window.localStorage.getItem(BEST_KEY) ?? '0', 10) || 0;
-  } catch {
-    return 0;
+input.setLockHandler((locked) => {
+  if (locked) {
+    if (game.run.mode === MODE_TITLE) {
+      game.start();
+      hud.hideTitle();
+    }
+    if (game.run.mode === MODE_PAUSED) {
+      game.resume();
+      hud.hidePause();
+    }
+  } else {
+    if (game.run.mode === MODE_PLAY) {
+      game.pause();
+      hud.showPause();
+    }
   }
-}
+});
+
+document.getElementById('start').addEventListener('click', () => input.requestLock());
+document.getElementById('resume').addEventListener('click', () => input.requestLock());
+canvas.addEventListener('click', () => {
+  if (!input.locked) input.requestLock();
+});
+
+hud.showTitle();
 
 function runShot(name) {
-  const best = stageShot(name, game);
-  const mouse = { x: VIEW.width / 2 + 40, y: VIEW.height / 2 + 30 };
+  stageShot(name, game);
+  const mouse = { x: 0, y: 0 };
   let painted = 0;
   function paint() {
-    renderer.draw(game, mouse, best);
+    renderer.draw(game, STEP, performance.now() / 1000, game.run.mode === MODE_TITLE);
     painted += 1;
     if (painted < 2) requestAnimationFrame(paint);
     else window.__shotReady = true;
@@ -42,46 +63,50 @@ function runShot(name) {
 }
 
 function runGame() {
-  const input = createInput(canvas, VIEW);
-  let best = readBest();
   let accumulator = 0;
   let last = performance.now();
-
-  function finish() {
-    if (game.run.mode === MODE_WON && (best === 0 || game.run.time < best)) {
-      best = Math.floor(game.run.time);
-      try {
-        window.localStorage.setItem(BEST_KEY, String(best));
-      } catch {
-        // Storage can be off: the best time then lasts this visit only.
-      }
-    }
-  }
 
   function frame(now) {
     requestAnimationFrame(frame);
     accumulator += Math.min((now - last) / 1000, MAX_FRAME);
     last = now;
-    const actions = input.takeActions();
-    const { run } = game;
-    if (actions & ACTION_CONFIRM && (run.mode === MODE_TITLE || run.mode === MODE_WON || run.mode === MODE_LOST)) {
-      game.reset();
-      run.mode = MODE_PLAY;
-      input.takeClicks();
-    } else if (actions & ACTION_PAUSE && run.mode === MODE_PLAY) run.mode = MODE_PAUSED;
-    else if (actions & (ACTION_PAUSE | ACTION_CONFIRM) && run.mode === MODE_PAUSED) run.mode = MODE_PLAY;
-    while (accumulator >= STEP) {
-      const clicks = input.takeClicks();
-      const before = run.mode;
-      game.step(STEP, { move: input.move(), jump: input.jump(), slot: input.takeSlot(), dig: clicks.dig, place: clicks.place, mouse: input.mouse });
-      if (before === MODE_PLAY && run.mode !== MODE_PLAY && run.mode !== MODE_PAUSED) finish();
-      accumulator -= STEP;
+
+    const look = input.takeLook();
+    if (input.locked && game.run.mode === MODE_PLAY) game.player.look(look.x, look.y);
+
+    const frameControls = input.poll(true);
+
+    if (game.run.mode === MODE_TITLE) hud.showTitle();
+    else hud.hideTitle();
+    if (game.run.mode === MODE_PAUSED) hud.showPause();
+    else hud.hidePause();
+
+    if (game.run.mode === MODE_PLAY) {
+      let first = true;
+      while (accumulator >= STEP) {
+        const c = first ? frameControls : input.poll(false);
+        const before = game.run.mode;
+        const res = game.step(STEP, c);
+        if (res.changed) renderer.markDirty();
+        if (before === MODE_PLAY && game.run.mode !== MODE_PLAY && game.run.mode !== MODE_PAUSED) {
+          // no win condition in milestone 1; falls respawn inside step
+        }
+        accumulator -= STEP;
+        first = false;
+      }
+    } else {
+      accumulator = 0;
     }
-    renderer.draw(game, input.mouse, best);
+
+    hud.update(game);
+    renderer.draw(game, STEP, now / 1000, game.run.mode === MODE_TITLE);
   }
 
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && game.run.mode === MODE_PLAY) game.run.mode = MODE_PAUSED;
+    if (document.hidden && game.run.mode === MODE_PLAY) {
+      game.pause();
+      hud.showPause();
+    }
   });
   requestAnimationFrame(frame);
 }
