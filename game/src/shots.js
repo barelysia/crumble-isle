@@ -13,7 +13,10 @@ function advance(game, seconds) {
   }
 }
 
-/** The four horizontal directions a bridge can leave the island in. */
+/**
+ * The four horizontal directions a bridge can leave the island in, in a fixed order, so the same
+ * seed always finds the same rim and the shots stay byte-comparable between runs.
+ */
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
 /**

@@ -14,8 +14,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const WIDTH = 1280;
-const HEIGHT = 720;
+// The frame size comes from shots.json so a shot can be retaken at another size without touching
+// this file; these are the fallback for an entry that names none.
+const DEFAULT_WIDTH = 1280;
+const DEFAULT_HEIGHT = 720;
 const QUALITY = 84;
 const PORT = 8123;
 
@@ -70,11 +72,13 @@ function connect(url) {
 }
 
 async function capture(page, shot) {
+  const width = shot.width ?? DEFAULT_WIDTH;
+  const height = shot.height ?? DEFAULT_HEIGHT;
   const session = connect(page.webSocketDebuggerUrl);
   await session.ready;
   await session.send('Page.enable');
   await session.send('Runtime.enable');
-  await session.send('Emulation.setDeviceMetricsOverride', { width: WIDTH, height: HEIGHT, deviceScaleFactor: 1, mobile: false });
+  await session.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
   await session.send('Page.navigate', { url: `http://127.0.0.1:${PORT}/${shot.query}` });
   let ready = false;
   for (let attempt = 0; attempt < 240 && !ready; attempt += 1) {
@@ -117,7 +121,7 @@ const chrome = spawn(findChrome(), [
   '--headless=new',
   `--remote-debugging-port=${PORT + 1}`,
   `--user-data-dir=${profile}`,
-  `--window-size=${WIDTH},${HEIGHT}`,
+  `--window-size=${DEFAULT_WIDTH},${DEFAULT_HEIGHT}`,
   '--hide-scrollbars',
   '--no-first-run',
   '--no-default-browser-check',
@@ -148,7 +152,7 @@ try {
     const page = targets.find((target) => target.id === created.targetId);
     const mode = await capture(page, shot);
     await browser.send('Target.closeTarget', { targetId: created.targetId });
-    console.log(`${shot.name}  ${WIDTH}x${HEIGHT}  mode=${mode}`);
+    console.log(`${shot.name}  ${shot.width ?? DEFAULT_WIDTH}x${shot.height ?? DEFAULT_HEIGHT}  mode=${mode}`);
   }
   browser.close();
 } finally {

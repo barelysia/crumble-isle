@@ -140,6 +140,8 @@ export function createCrumble(world) {
       block.vy -= CRUMBLE.fallGravity * dt;
       block.y += block.vy * dt;
       block.tilt += block.spin * dt;
+      // Cull far below the cloud sea: a block that deep is out of every frame, and keeping it
+      // would leave debris tumbling forever on a long run.
       if (block.y < -46) falling.splice(i, 1);
     }
 

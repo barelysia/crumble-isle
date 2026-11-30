@@ -12,6 +12,8 @@ export function createWorld(random) {
   const state = { solidCount: 0, seedRolls: 0, trees: 0, oreVeins: 0 };
   const noise = createNoise2D(random);
 
+  // One flat array with x fastest, both so the mesher's inner loop over x reads adjacent cells and
+  // so a cell's key is a single small integer the warnings and the placed set can hold.
   const index = (x, y, z) => (y * sz + z) * sx + x;
   const inside = (x, y, z) => x >= 0 && y >= 0 && z >= 0 && x < sx && y < sy && z < sz;
   const get = (x, y, z) => (inside(x, y, z) ? cells[index(x, y, z)] : BLOCK.AIR);

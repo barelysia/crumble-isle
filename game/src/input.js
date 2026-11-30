@@ -34,6 +34,8 @@ export function createInput(canvas) {
     }
     onLock(locked);
   });
+  // A refused lock is a normal state, not a fault: the shell keeps the game running with a free
+  // mouse, and the card's own button is still clickable.
   document.addEventListener('pointerlockerror', () => onLock(false));
 
   canvas.addEventListener('mousedown', (event) => {

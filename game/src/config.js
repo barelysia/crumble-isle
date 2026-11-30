@@ -55,7 +55,7 @@ export const PLAYER = {
   sprint: 7.4,
   jump: 8.6,
   gravity: 26,
-  reach: 5.6,
+  reach: 5.6, // how far the crosshair reaches for a face to mine or a cell to build against
   lookSpeed: 0.0022,
 };
 

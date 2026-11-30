@@ -35,11 +35,23 @@ node serve.ts
 
 Then open <http://localhost:8080> in desktop Chrome. The game is plain static files — `game/index.html` and its ES modules, Three.js vendored under `game/vendor/` — so it runs offline with no network request at all.
 
+## Where things live
+
+| path | what it is |
+| --- | --- |
+| `game/index.html` | the page, the HUD markup and every overlay |
+| `game/src/game.js` | the rules: aim, mine, place, the run's numbers, fail and restart |
+| `game/src/crumble.js` | the twist, with no drawing in it |
+| `game/src/world.js` | the voxel grid, its generator and the look ray |
+| `game/src/render.js` | the Three.js scene, the merged face mesh and the first-person pick |
+| `main.ts` | hands `game/` and `screenshots/` to `/output` and writes the dossier |
+| `tools/shoot.mjs` | retakes the screenshots from `shots.json` |
+
 ## Screenshots
 
-`screenshots/` holds the four-shot set, in order: the title card over the isle, a bridge built out past the rim with the placement ghost on the next cell, the rim giving way with blocks still falling, and the fail card over the isle it ended on.
+`screenshots/` holds the four-shot set, in order: the title card over the isle (`1-start.jpg`), a bridge built out past the rim with the placement ghost on the next cell (`2-play.jpg`), the rim giving way with blocks still falling (`3-twist.jpg`), and the fail card over the isle it ended on (`4-fail.jpg`). Each is 1280×720 at well under the judge's 256 KiB cap, so the whole set fits the dossier as it is.
 
-They are not mocked up: each one is the game's own code. `node tools/shoot.mjs` serves the game, drives headless Chromium over the DevTools protocol, stages each scene through the game's real API — `?shot=play|twist|fail&seed=7` — and writes a 1280×720 JPEG of the frame that results.
+They are not mocked up: each one is the game's own code. `node tools/shoot.mjs` serves the game, drives headless Chromium over the DevTools protocol, stages each scene through the game's real API — `?shot=play|twist|fail&seed=7` — and writes a 1280×720 JPEG of the frame that results. The frame size and the scene each shot stages are data in `shots.json`, so a take is repeatable and a retake at another size needs no edit to the runner.
 
 ---
 

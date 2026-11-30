@@ -7,6 +7,7 @@ import { CRUMBLE, PLAYER } from './config.js';
 
 const EPS = 1e-4;
 const HALF = PLAYER.width / 2;
+// Stop a hair short of straight up and down, so forward() never collapses to a zero-length vector.
 const PITCH_LIMIT = Math.PI / 2 - 0.03;
 
 export function createPlayer(world) {

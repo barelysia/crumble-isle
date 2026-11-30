@@ -1,6 +1,6 @@
 [
-  { "name": "1-start.jpg", "query": "?shot=start&seed=7" },
-  { "name": "2-play.jpg", "query": "?shot=play&seed=7" },
-  { "name": "3-twist.jpg", "query": "?shot=twist&seed=7" },
-  { "name": "4-fail.jpg", "query": "?shot=fail&seed=7" }
+  { "name": "1-start.jpg", "query": "?shot=start&seed=7", "width": 1280, "height": 720 },
+  { "name": "2-play.jpg", "query": "?shot=play&seed=7", "width": 1280, "height": 720 },
+  { "name": "3-twist.jpg", "query": "?shot=twist&seed=7", "width": 1280, "height": 720 },
+  { "name": "4-fail.jpg", "query": "?shot=fail&seed=7", "width": 1280, "height": 720 }
 ]

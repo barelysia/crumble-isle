@@ -138,6 +138,8 @@ function runGame() {
       accumulator = 0;
     }
 
+    // Read-outs refresh every frame, paused or not: the rim bar and the warning banner run on the
+    // wall clock rather than on simulation steps.
     hud.update(game);
     renderer.draw(game, frameSeconds, now / 1000, game.run.mode === MODE_TITLE);
   }

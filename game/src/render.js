@@ -6,6 +6,8 @@ import * as THREE from '../vendor/three.module.min.js';
 import { BLOCKS, CRUMBLE, CRUMBLE_VISUAL, HAND, PLAYER, PREVIEW, SKY, WORLD } from './config.js';
 import { hash3 } from './random.js';
 
+// The six cube faces in the order the mesher walks them: +x, -x, +y, -y, +z, -z. `part` names which
+// of a block kind's three colours (top, side, bottom) the face is shaded from.
 const FACE_DATA = [
   { n: [1, 0, 0], corners: [[1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 1]], shade: 0.78, part: 'side' },
   { n: [-1, 0, 0], corners: [[0, 0, 1], [0, 1, 1], [0, 1, 0], [0, 0, 0]], shade: 0.76, part: 'side' },

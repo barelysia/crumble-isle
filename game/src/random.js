@@ -38,7 +38,8 @@ export function pick(random, values) {
 
 /**
  * A stable 0..1 hash of three integers and a salt, with no random source: the same cell corner
- * always gets the same speckle, whichever seed grew the island.
+ * always gets the same speckle, whichever seed grew the island. The salt keeps two passes over the
+ * same cell — the mesher's shade and a crack pattern — from drawing the same number.
  */
 export function hash3(x, y, z, salt = 0) {
   let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(z | 0, 2147483647) ^ Math.imul(salt | 0, 1274126177);

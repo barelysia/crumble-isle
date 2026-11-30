@@ -37,6 +37,8 @@ export function createGame(random) {
     warningUnderfoot: false,
     target: null,
     preview: null,
+    // The pick's swing: render.js watches handSerial for a value it has not seen, so the tool
+    // swings once per click and never once per frame.
     handSerial: 0,
     handKind: '',
     lastAction: '',

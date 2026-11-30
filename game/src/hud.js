@@ -1,9 +1,9 @@
 // The 2D layer over the canvas: the crosshair, the score strip, the hotbar, the rim warning and
 // the title, pause and fail cards. The fail card prints the numbers the run ended on, taken from
 // the run itself when it opens, so what it shows is what play left behind. It only reads the run;
-// game.js owns every number. The two read-outs
-// that matter during a build — what the crosshair is on, and whether the cyan ghost will place —
-// are echoed as text so the HUD explains the world without the player hunting for them.
+// game.js owns every number. The two read-outs that matter during a build — what the crosshair is
+// on, and whether the cyan ghost will place — are echoed as text so the HUD explains the world
+// without the player hunting for them.
 import { BLOCKS, HOTBAR } from './config.js';
 
 const hex = (value) => `#${value.toString(16).padStart(6, '0')}`;
