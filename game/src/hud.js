@@ -1,5 +1,7 @@
 // The 2D layer over the canvas: the crosshair, the score strip, the hotbar, the rim warning and
-// the title and pause cards. It only reads the run; game.js owns every number. The two read-outs
+// the title, pause and fail cards. The fail card prints the numbers the run ended on, taken from
+// the run itself when it opens, so what it shows is what play left behind. It only reads the run;
+// game.js owns every number. The two read-outs
 // that matter during a build — what the crosshair is on, and whether the cyan ghost will place —
 // are echoed as text so the HUD explains the world without the player hunting for them.
 import { BLOCKS, HOTBAR } from './config.js';
@@ -10,10 +12,15 @@ export function createHud() {
   const hud = document.getElementById('hud');
   const title = document.getElementById('title');
   const pause = document.getElementById('pause');
+  const fail = document.getElementById('fail');
   const mined = document.getElementById('mined');
   const built = document.getElementById('built');
-  const falls = document.getElementById('falls');
+  const sunstone = document.getElementById('sunstone');
   const isle = document.getElementById('isle');
+  const failMined = document.getElementById('fail-mined');
+  const failBuilt = document.getElementById('fail-built');
+  const failSunstone = document.getElementById('fail-sunstone');
+  const failIsle = document.getElementById('fail-isle');
   const banner = document.getElementById('banner');
   const bannerTitle = banner.querySelector('b');
   const bannerLine = banner.querySelector('span');
@@ -47,12 +54,13 @@ export function createHud() {
   });
 
   let lastToast = '';
+  let failFilled = false;
 
   function update(game) {
     const { run, world } = game;
     mined.textContent = String(run.blocksMined);
     built.textContent = String(run.placed);
-    falls.textContent = String(run.falls);
+    sunstone.textContent = String(run.sunstone);
     isle.textContent = String(world.state.solidCount);
 
     for (const entry of slots) {
@@ -66,7 +74,7 @@ export function createHud() {
     held.classList.toggle('empty', carried <= 0);
 
     target.textContent = run.target ? BLOCKS[world.get(run.target.x, run.target.y, run.target.z)].name : '—';
-    ghost.textContent = run.preview ? 'READY' : 'BLOCKED';
+    ghost.textContent = run.preview ? 'READY' : run.target ? 'BLOCKED' : '—';
     ghost.classList.toggle('ready', Boolean(run.preview));
 
     rim.classList.toggle('armed', run.warningNear > 0);
@@ -114,9 +122,27 @@ export function createHud() {
     pause.classList.add('hidden');
   }
 
+  /** Open the fail card with the numbers this run ended on; the HUD keeps showing behind it. */
+  function showFail(game) {
+    if (!failFilled) {
+      const { run, world } = game;
+      failMined.textContent = String(run.blocksMined);
+      failBuilt.textContent = String(run.placed);
+      failSunstone.textContent = String(run.sunstone);
+      failIsle.textContent = String(world.state.solidCount);
+      failFilled = true;
+    }
+    fail.classList.remove('hidden');
+  }
+
+  function hideFail() {
+    fail.classList.add('hidden');
+    failFilled = false;
+  }
+
   function hideHud() {
     hud.classList.add('hidden');
   }
 
-  return { update, showTitle, hideTitle, showPause, hidePause, hideHud };
+  return { update, showTitle, hideTitle, showPause, hidePause, showFail, hideFail, hideHud };
 }

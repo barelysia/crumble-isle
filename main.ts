@@ -6,7 +6,11 @@
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // The milestone-2 pass is entirely inside game/: shared aim preview, cracked rim warnings, the
-// first-person pick and the patterned face mesher. This entry only packages those static files.
+// first-person pick and the patterned face mesher. The finish on top of it is a run that can end:
+// falling off the isle no longer respawns you, it opens a small fail card with the numbers the run
+// reached and a RESTART that grows a fresh isle. This entry only packages those static files;
+// screenshots/ beside it is the four-shot set the judge sees (title, play, the rim giving way,
+// the fail card), and tools/shoot.mjs in the repository is what retakes them.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 

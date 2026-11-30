@@ -4,7 +4,9 @@
 // row inland becomes a rim cell too, so the edge eats inward wherever the walker lingers.
 //
 // The module holds no rendering: it reports what armed, how far each warning has run, and what
-// fell, and render.js turns that into the amber frame and the cracks.
+// fell, and render.js turns that into the amber frame and the cracks. It does not decide what a
+// drop means for the walker: game.js watches those falling cells and ends the run if one takes
+// the ground out from under you.
 import { CRUMBLE } from './config.js';
 
 export function createCrumble(world) {

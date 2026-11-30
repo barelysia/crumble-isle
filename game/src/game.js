@@ -1,6 +1,7 @@
 // The rules of Crumble Isle: the island, the walker, the loose rim, the blocks carried and the
-// score strip's numbers. One step advances the walker, the twist and the rescue line under the
-// island; clicks are applied the moment they arrive through act(), so a valid click never waits
+// score strip's numbers. One step advances the walker and the twist; a walker who drops past the
+// rescue line ends the run on the fail card, and restart() grows a fresh isle for the next one.
+// Clicks are applied the moment they arrive through act(), so a valid click never waits
 // for a simulation step. The same aim pass decides the mining outline and the placement ghost,
 // which means the preview and the placement cannot disagree. Nothing here touches the DOM or
 // WebGL, so the whole loop can be played through in a plain Node process.
@@ -12,6 +13,7 @@ import { createCrumble } from './crumble.js';
 export const MODE_TITLE = 'title';
 export const MODE_PLAY = 'play';
 export const MODE_PAUSED = 'paused';
+export const MODE_FAIL = 'fail';
 
 const WAKE_MESSAGE = 'WASD to walk · the rim cracks before it crumbles';
 
@@ -24,7 +26,7 @@ export function createGame(random) {
     time: 0,
     blocksMined: 0,
     placed: 0,
-    falls: 0,
+    sunstone: 0,
     inventory: { ...STARTING_BLOCKS },
     selected: BLOCK.LOAM,
     message: '',
@@ -38,6 +40,7 @@ export function createGame(random) {
     handSerial: 0,
     handKind: '',
     lastAction: '',
+    lastSafe: null,
   };
 
   const centre = () => ({ x: player.body.x, y: player.body.y + 0.9, z: player.body.z });
@@ -115,7 +118,7 @@ export function createGame(random) {
       time: 0,
       blocksMined: 0,
       placed: 0,
-      falls: 0,
+      sunstone: 0,
       inventory: { ...STARTING_BLOCKS },
       selected: BLOCK.LOAM,
       message: '',
@@ -129,6 +132,7 @@ export function createGame(random) {
       handSerial: 0,
       handKind: '',
       lastAction: '',
+      lastSafe: null,
     });
   }
 
@@ -146,15 +150,31 @@ export function createGame(random) {
     if (run.mode === MODE_PAUSED) run.mode = MODE_PLAY;
   }
 
-  /** Put the walker back on the safest ground near the middle; the island's damage stays. */
-  function respawn() {
-    player.spawn(world.findSpawn());
-    run.falls += 1;
+  /**
+   * End the run: the walker left the island and the cloud sea has them. The isle is left exactly
+   * as they shaped it behind the fail card, and RESTART builds a new one. The camera is set back
+   * on the last ground the walker stood on, looking where they fell from, so the card opens over
+   * the island rather than over open sky.
+   */
+  function fail() {
+    if (run.mode !== MODE_PLAY) return;
+    run.mode = MODE_FAIL;
+    if (run.lastSafe) {
+      player.setPose(run.lastSafe.x, run.lastSafe.y, run.lastSafe.z, run.lastSafe.yaw, run.lastSafe.pitch);
+    }
     run.warningNear = 0;
+    run.warningTime = 0;
     run.warningProgress = 0;
     run.warningUnderfoot = false;
-    say(`You fell into the cloud sea — the isle set you down again (${run.falls})`, 3.4);
-    refreshAim();
+    run.message = '';
+    run.messageTime = 0;
+    clearAim();
+  }
+
+  /** A fresh isle and a fresh run, straight into play — the fail card's RESTART. */
+  function restart() {
+    reset();
+    start();
   }
 
   function addBlock(id) {
@@ -168,6 +188,7 @@ export function createGame(random) {
     crumble.cancel(x, y, z);
     addBlock(id);
     run.blocksMined += 1;
+    if (id === BLOCK.SUNSTONE) run.sunstone += 1;
     say(`+1 ${BLOCKS[id].name}`, 1.1);
     return true;
   }
@@ -238,6 +259,9 @@ export function createGame(random) {
     }
 
     const walked = player.update(dt, controls);
+    if (player.body.onGround) {
+      run.lastSafe = { x: player.body.x, y: player.body.y, z: player.body.z, yaw: player.body.yaw, pitch: player.body.pitch };
+    }
     const events = crumble.update(dt, centre());
     const changed = events.dropped.length > 0;
 
@@ -247,7 +271,7 @@ export function createGame(random) {
     run.warningProgress = info.progress;
     run.warningUnderfoot = Boolean(crumble.underfoot({ x: player.body.x, y: player.body.y + 0.05, z: player.body.z }));
 
-    if (walked.fell) respawn();
+    if (walked.fell) fail();
     refreshAim();
 
     return { changed, events };
@@ -261,6 +285,8 @@ export function createGame(random) {
     run,
     reset,
     start,
+    restart,
+    fail,
     pause,
     resume,
     step,

@@ -449,6 +449,45 @@
   #pause .panel { width: min(430px, calc(100vw - 48px)); text-align: center; padding: 38px 40px 34px; }
   #pause h2 { margin: 0 0 6px; font-size: 34px; letter-spacing: -0.02em; }
   #pause p { margin: 0 0 24px; font-size: 14px; color: rgba(246, 238, 218, 0.66); }
+
+  /* ---------- fail card ---------- */
+  #fail .panel { width: min(620px, calc(100vw - 48px)); padding: 42px 46px 36px; }
+  #fail .panel::before { background: repeating-linear-gradient(90deg, var(--amber-hot) 0 22px, transparent 22px 34px); }
+  #fail-title {
+    margin: 12px 0 10px;
+    font-size: clamp(32px, 4.8vw, 52px);
+    line-height: 0.94;
+    letter-spacing: -0.03em;
+    font-weight: 900;
+    color: var(--cream);
+  }
+  #fail-title em { font-style: normal; color: var(--coral); }
+  .score {
+    margin: 0 0 26px;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+  .score li {
+    border-top: 1px solid var(--line);
+    padding-top: 10px;
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: rgba(246, 238, 218, 0.62);
+  }
+  .score b {
+    display: block;
+    margin-top: 5px;
+    font-size: 30px;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    color: var(--cream);
+    font-variant-numeric: tabular-nums;
+  }
+  .score .hot b { color: var(--amber); }
   @media (max-width: 760px) {
     .readouts, #rim { right: 12px; }
     #rim { width: 168px; }
@@ -469,7 +508,7 @@
   <div class="stats">
     <div>Mined<b id="mined">0</b></div>
     <div>Built<b id="built">0</b></div>
-    <div>Falls<b id="falls">0</b></div>
+    <div>Sunstone<b id="sunstone">0</b></div>
     <div>Isle<b id="isle">0</b></div>
   </div>
   <div class="readouts">
@@ -513,6 +552,21 @@
     <h2>The isle waits.</h2>
     <p>Your bridges are still solid. The rim is still hungry.</p>
     <button id="resume">Keep building</button>
+  </div>
+</div>
+
+<div id="fail" class="overlay hidden">
+  <div class="panel">
+    <div class="eyebrow">run over · the cloud sea</div>
+    <h2 id="fail-title">You fell off <em>the isle</em></h2>
+    <ul class="score">
+      <li>Mined<b id="fail-mined">0</b></li>
+      <li>Built<b id="fail-built">0</b></li>
+      <li class="hot">Sunstone<b id="fail-sunstone">0</b></li>
+      <li>Isle left<b id="fail-isle">0</b></li>
+    </ul>
+    <button id="restart">Restart run</button>
+    <p class="small">A fresh isle with a fresh edge. Bridge the gaps you make.</p>
   </div>
 </div>
 

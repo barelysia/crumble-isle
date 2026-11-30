@@ -23,7 +23,10 @@ export function intBetween(random, min, max) {
   return min + Math.floor(random() * (max - min + 1));
 }
 
-/** True with probability p. */
+/**
+ * True with probability p. Callers use it for the branching decisions that shape the island — a
+ * tree here, a slate step there — so a seed has to funnel it exactly the same way every run.
+ */
 export function chance(random, p) {
   return random() < p;
 }

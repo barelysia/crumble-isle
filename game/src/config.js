@@ -64,6 +64,7 @@ export const CRUMBLE = {
   warnTime: 2.4,
   warnRadius: 3.6,
   fallGravity: 22,
+  // Below this line the walker is past saving and the run ends on the fail card; nothing respawns.
   respawnY: -9,
   hotFraction: 0.42,
 };

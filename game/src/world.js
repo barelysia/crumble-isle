@@ -211,7 +211,11 @@ export function createWorld(random) {
     return { x: centerX + 0.5, y: TOP + 4, z: centerZ + 0.5 };
   }
 
-  /** A rim column and a safe inland spot facing it, for the staged play scene. */
+  /**
+   * A rim column and a safe inland spot facing it, for the staged play scene. The score targets a
+   * ring just inside the island's outline, so this finds a cracked-looking edge rather than the
+   * outermost column: a bridge wants a lip with sky past it, and shots.js finds that itself.
+   */
   function findRim() {
     let best = null;
     for (let x = 2; x < sx - 2; x += 1) {

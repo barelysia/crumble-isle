@@ -529,8 +529,10 @@ export function createRenderer(canvas) {
 
   function updateHand(game, dt, time, title) {
     const run = game.run;
-    hand.visible = !title;
-    if (title) return;
+    // The pick belongs to play alone: the title card shows the island, and the fail card shows the
+    // run's numbers, not a tool swinging at the cloud sea.
+    hand.visible = !title && run.mode === 'play';
+    if (!hand.visible) return;
     const state = hand.userData;
     if (run.handSerial !== lastHandSerial) {
       lastHandSerial = run.handSerial;
@@ -587,8 +589,8 @@ export function createRenderer(canvas) {
 
     if (title) {
       const angle = time * 0.075;
-      camera.position.set(centreX + Math.cos(angle) * 37, 28, centreZ + Math.sin(angle) * 37);
-      camera.lookAt(centreX, 15.5, centreZ);
+      camera.position.set(centreX + Math.cos(angle) * 27, 21.5, centreZ + Math.sin(angle) * 27);
+      camera.lookAt(centreX, 16.6, centreZ);
     } else {
       const body = game.player.body;
       camera.position.set(body.x, body.y + PLAYER.eye, body.z);

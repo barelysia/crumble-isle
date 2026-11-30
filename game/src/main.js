@@ -1,12 +1,14 @@
 // Boot and the one loop: input is read every frame, clicks are applied immediately, the game
-// advances in fixed 1/60 s steps and the renderer paints what is there. Title, play and paused
-// screens. Pointer lock gives mouse look.
+// advances in fixed 1/60 s steps and the renderer paints what is there. Title, play, paused and
+// fail screens. Pointer lock gives mouse look, and RESTART on the fail card hands it back and
+// grows a fresh isle.
 //
-// ?seed=N fixes the world. ?shot=start|play|end|bench|escape (with &seed=N) stages that scene
-// instead of running the loop, paints it twice and sets window.__shotReady for a screenshot.
+// ?seed=N fixes the world. ?shot=start|play|twist|fail|end|bench|escape (with &seed=N) stages
+// that scene instead of running the loop, paints it twice and sets window.__shotReady for a
+// screenshot.
 import { STEP } from './config.js';
 import { createRandom } from './random.js';
-import { createGame, MODE_PAUSED, MODE_PLAY, MODE_TITLE } from './game.js';
+import { createGame, MODE_FAIL, MODE_PAUSED, MODE_PLAY, MODE_TITLE } from './game.js';
 import { createInput } from './input.js';
 import { createRenderer } from './render.js';
 import { createHud } from './hud.js';
@@ -48,21 +50,32 @@ input.setLockHandler((locked) => {
 
 document.getElementById('start').addEventListener('click', () => input.requestLock());
 document.getElementById('resume').addEventListener('click', () => input.requestLock());
+// RESTART starts the new run itself rather than waiting for the pointer lock to be granted: a
+// browser that refuses the lock still gets a playable run, just with a free mouse.
+document.getElementById('restart').addEventListener('click', () => {
+  game.restart();
+  hud.hideFail();
+  hud.update(game);
+  input.requestLock();
+});
 canvas.addEventListener('click', () => {
-  if (!input.locked) input.requestLock();
+  if (!input.locked && game.run.mode !== MODE_FAIL) input.requestLock();
 });
 
 hud.showTitle();
 
 function runShot(name) {
   stageShot(name, game);
-  const title = game.run.mode === MODE_TITLE;
+  const mode = game.run.mode;
+  const title = mode === MODE_TITLE;
   if (title) hud.showTitle();
   else {
     hud.hideTitle();
     hud.hidePause();
     hud.update(game);
   }
+  if (mode === MODE_FAIL) hud.showFail(game);
+  else hud.hideFail();
   let painted = 0;
   function paint() {
     renderer.draw(game, STEP, performance.now() / 1000, game.run.mode === MODE_TITLE);
@@ -103,6 +116,13 @@ function runGame() {
     else hud.hideTitle();
     if (game.run.mode === MODE_PAUSED) hud.showPause();
     else hud.hidePause();
+    // The fall ends the run: free the mouse so RESTART can be clicked, and open the fail card.
+    if (game.run.mode === MODE_FAIL) {
+      if (input.locked) input.releaseLock();
+      hud.showFail(game);
+    } else {
+      hud.hideFail();
+    }
 
     if (game.run.mode === MODE_PLAY) {
       // The same held keys feed every fixed substep; one-shot clicks were already applied above.

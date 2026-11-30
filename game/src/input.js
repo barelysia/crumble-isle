@@ -59,6 +59,12 @@ export function createInput(canvas) {
     }
   }
 
+  /** Give the mouse back, so a card's button can be clicked (the fail card's RESTART). */
+  function releaseLock() {
+    if (document.pointerLockElement !== canvas) return;
+    if (typeof document.exitPointerLock === 'function') document.exitPointerLock();
+  }
+
   /** Mouse movement gathered since the last call, in pixels. */
   function takeLook() {
     const taken = { x: look.x, y: look.y };
@@ -91,6 +97,7 @@ export function createInput(canvas) {
       onLock = handler;
     },
     requestLock,
+    releaseLock,
     takeLook,
     takeActions,
     poll,

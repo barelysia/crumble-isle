@@ -1,6 +1,7 @@
 // The walker: a small box in the voxel grid with first-person look angles, gravity, jumping and
 // one-block step-up. Movement resolves one axis at a time so a wall stops the walker without
-// stealing the slide along it, and the fall check hands the "you fell" moment back to game.js.
+// stealing the slide along it, and the fall check hands the "you fell" moment back to game.js,
+// which ends the run there instead of dropping the walker back on the isle.
 // The pose helpers are for staged screenshots and tests; normal play never calls them.
 import { CRUMBLE, PLAYER } from './config.js';
 
